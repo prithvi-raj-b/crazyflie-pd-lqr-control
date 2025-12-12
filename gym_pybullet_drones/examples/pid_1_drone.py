@@ -67,7 +67,7 @@ def run(
     # INIT_XYZS = np.array([[R*np.cos((i/6)*2*np.pi+np.pi/2), R*np.sin((i/6)*2*np.pi+np.pi/2)-R, H+i*H_STEP] for i in range(num_drones)])
     # i = 1
     # INIT_XYZS = np.array([R*np.cos((i/6)*2*np.pi+np.pi/2), R*np.sin((i/6)*2*np.pi+np.pi/2)-R, H+i*H_STEP])
-    INIT_XYZS = np.array([[-1.0,-1.5,0.1] for i in range(num_drones)])
+    INIT_XYZS = np.array([[0,0,0.1] for i in range(num_drones)])
     INIT_RPYS = np.array([[0, 0,  i * (np.pi/2)/num_drones] for i in range(num_drones)])
 
     #### Set destination state ######################

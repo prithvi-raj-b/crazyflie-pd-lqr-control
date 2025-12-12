@@ -6,8 +6,20 @@ from scipy.spatial.transform import Rotation
 from gym_pybullet_drones.control.BaseControl import BaseControl
 from gym_pybullet_drones.utils.enums import DroneModel
 
-first_run = True
-first_run1 = True
+import control as ct
+
+Kp = np.diag([0.8, 0.8, 1.4])
+Kd = np.diag([0.2, 0.2, 0.2])
+Kp_att = np.diag([120000, 120000, 50000])
+Kd_att = np.diag([4000, 4000, 3000])
+
+# # Kd reduction experiment
+# Kd = Kd * 0.5
+# Kd_att = Kd_att * 0.5
+
+# # Kp reduction experiment
+# Kp = Kp * 0.5
+# Kp_att = Kp_att * 0.5
 
 class DSLPIDControl(BaseControl):
     """PID control class for Crazyflies.
@@ -207,28 +219,28 @@ class DSLPIDControl(BaseControl):
         vel_e = target_vel - cur_vel
         Fg = np.array([0.0, 0.0, mass * 9.807])
 
-        kp_rp = 0.8
-        kp_y = 0.2
-        Kp = np.array([
-            [kp_rp, 0, 0],
-            [0, kp_rp, 0],
-            [0, 0, kp_y]
-        ])
+        global Kp, Kd
 
-        kd_rp = 0.6
-        kd_y = 0.2
-        Kd = np.array([
-            [kd_rp, 0, 0],
-            [0, kd_rp, 0],
-            [0, 0, kd_y]
-        ])
+        # Kp = np.array([
+        #     [kp_rp, 0, 0],
+        #     [0, kp_rp, 0],
+        #     [0, 0, kp_y]
+        # ])
+
+        # Kd = np.array([
+        #     [kd_rp, 0, 0],
+        #     [0, kd_rp, 0],
+        #     [0, 0, kd_y]
+        # ])
         target_thrust = Kp @ pos_e + Kd @ vel_e + mass * target_acc + Fg
 
         # clipping planar thrust
-        planar_mag = target_thrust[0]**2 + target_thrust[1]**2
-        if planar_mag > 0.1**2:
-            target_thrust[0] = target_thrust[0] * 0.1 / np.sqrt(planar_mag)
-            target_thrust[1] = target_thrust[1] * 0.1 / np.sqrt(planar_mag)
+        # planar_mag = target_thrust[0]**2 + target_thrust[1]**2
+        # if planar_mag > 0.25**2:
+        #     target_thrust[0] = target_thrust[0] * 0.1 / np.sqrt(planar_mag)
+        #     target_thrust[1] = target_thrust[1] * 0.1 / np.sqrt(planar_mag)
+
+         
 
         z_B_des = target_thrust / np.linalg.norm(target_thrust)
 
@@ -243,6 +255,8 @@ class DSLPIDControl(BaseControl):
 
         Rot_obj = Rotation.from_matrix(R_des)
         target_rpy = Rot_obj.as_euler('xyz', degrees=False)
+
+        # target_rpy = np.clip(target_rpy, -np.pi/5, np.pi/5)
 
         #Your code ends here
 
@@ -269,7 +283,7 @@ class DSLPIDControl(BaseControl):
         target_euler : ndarray
             (3,1)-shaped array of floats containing the computed target Euler angles.
         target_rpy_rates : ndarray
-            (3,1)-shaped array of floats containing the desired roll, pitch, and yaw rates.
+            (3,1)-shaped arlray of floats containing the desired roll, pitch, and yaw rates.
 
         Returns
         -------
@@ -304,21 +318,19 @@ class DSLPIDControl(BaseControl):
 
         e_w = (cur_rot_matrix.T @ des_rot_matrix) @ target_w - cur_ang_vel
 
-        kp_att_rp = 120000
-        kp_att_y = 50000
-        Kp_att = np.array([
-            [kp_att_rp, 0, 0],
-            [0, kp_att_rp, 0],
-            [0, 0, kp_att_y]
-        ])
+        global Kp_att, Kd_att
 
-        kd_att_rp = 14000
-        kd_att_y = 9800
-        Kd_att = np.array([
-            [kd_att_rp, 0, 0],
-            [0, kd_att_rp, 0],
-            [0, 0, kd_att_y]
-        ])
+        # Kp_att = np.array([
+        #     [kp_att_rp, 0, 0],
+        #     [0, kp_att_rp, 0],
+        #     [0, 0, kp_att_y]
+        # ])
+
+        # Kd_att = np.array([
+        #     [kd_att_rp, 0, 0],
+        #     [0, kd_att_rp, 0],
+        #     [0, 0, kd_att_y]
+        # ])
         target_torques = -Kp_att @ e_r + Kd_att @ e_w
 
         #Your code ends here

@@ -4,12 +4,13 @@
     // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
     "version": "0.2.0",
     "configurations": [
+
     
         {
             "name": "Debug: pid_1_drone.py",
             "type": "debugpy",
             "request": "launch",
-            "program": "${workspaceFolder}/gym_pybullet_drones/examples/pid_1_drone.py",
+            "program": "${file}",
             "env": {
                 "__NV_PRIME_RENDER_OFFLOAD": "1",
                 "__GLX_VENDOR_LIBRARY_NAME": "nvidia"

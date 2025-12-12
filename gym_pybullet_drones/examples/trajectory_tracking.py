@@ -33,6 +33,7 @@ from gym_pybullet_drones.utils.Logger import Logger
 from gym_pybullet_drones.utils.utils import sync, str2bool
 
 from gym_pybullet_drones.trajectory import circle, diamond
+import shutil
 
 DEFAULT_DRONES = DroneModel("cf2x")
 DEFAULT_NUM_DRONES = 1
@@ -44,8 +45,8 @@ DEFAULT_USER_DEBUG_GUI = False
 DEFAULT_OBSTACLES = False
 DEFAULT_SIMULATION_FREQ_HZ = 240
 DEFAULT_CONTROL_FREQ_HZ = 48
-DEFAULT_DURATION_SEC = 10
-DEFAULT_OUTPUT_FOLDER = 'results'
+DEFAULT_DURATION_SEC = 15
+DEFAULT_OUTPUT_FOLDER = 'results/test'
 DEFAULT_COLAB = False
 
 def run(
@@ -61,8 +62,14 @@ def run(
         control_freq_hz=DEFAULT_CONTROL_FREQ_HZ,
         duration_sec=DEFAULT_DURATION_SEC,
         output_folder=DEFAULT_OUTPUT_FOLDER,
-        colab=DEFAULT_COLAB
+        colab=DEFAULT_COLAB,
+        traj='circle'
         ):
+
+    # output_folder = os.path.join(output_folder, f"{traj}_" + datetime.now().strftime("%m%d%Y_%H%M%S"))
+    if os.path.exists(output_folder):
+        shutil.rmtree(output_folder)
+    os.makedirs(output_folder, exist_ok=True)
     #### Initialize the simulation #############################
     H = .1
     H_STEP = .05
@@ -111,12 +118,22 @@ def run(
     action = np.zeros((num_drones,4))
     START = time.time()
     elapsed = 0
+
+    if traj == 'circle':
+        traj_fn = circle.circle
+        if duration_sec == -1:
+            duration_sec = 10
+    else:
+        traj_fn = diamond.diamond
+        if duration_sec == -1:
+            duration_sec = 7.25
+
     for i in range(0, int(duration_sec*env.CTRL_FREQ)):
 
         #### Step the simulation ###################################
         obs, reward, terminated, truncated, info = env.step(action)
 
-        des_st = circle.circle(elapsed)
+        des_st = traj_fn(elapsed, duration_sec)
         # des_st = diamond.diamond(elapsed)
         pos = des_st["pos"]
         vel = des_st["vel"]
@@ -157,7 +174,11 @@ def run(
 
     #### Save the simulation results ###########################
     # logger.save()
-    # logger.save_as_csv("pid") # Optional CSV save
+    logger.save_as_csv("pid") # Optional CSV save
+    
+    #### Save the desired trajectory ###########################
+    desired_trajectory = np.array([traj_fn(i/env.CTRL_FREQ, duration_sec)["pos"] for i in range(0, int(duration_sec*env.CTRL_FREQ))])
+    np.savetxt(os.path.join(output_folder, "desired_trajectory.csv"), desired_trajectory, delimiter=",")
 
     #### Plot the simulation results ###########################
     if plot:
@@ -177,9 +198,10 @@ if __name__ == "__main__":
     parser.add_argument('--obstacles',          default=DEFAULT_OBSTACLES,       type=str2bool,      help='Whether to add obstacles to the environment (default: True)', metavar='')
     parser.add_argument('--simulation_freq_hz', default=DEFAULT_SIMULATION_FREQ_HZ,        type=int,           help='Simulation frequency in Hz (default: 240)', metavar='')
     parser.add_argument('--control_freq_hz',    default=DEFAULT_CONTROL_FREQ_HZ,         type=int,           help='Control frequency in Hz (default: 48)', metavar='')
-    parser.add_argument('--duration_sec',       default=DEFAULT_DURATION_SEC,         type=int,           help='Duration of the simulation in seconds (default: 5)', metavar='')
-    parser.add_argument('--output_folder',     default=DEFAULT_OUTPUT_FOLDER, type=str,           help='Folder where to save logs (default: "results")', metavar='')
+    parser.add_argument('--duration_sec',       default=-1,         type=int,           help='Duration of the simulation in seconds (default: 5)', metavar='')
+    parser.add_argument('--output_folder',      default=DEFAULT_OUTPUT_FOLDER, type=str,           help='Folder where to save logs (default: "results")', metavar='')
     parser.add_argument('--colab',              default=DEFAULT_COLAB, type=bool,           help='Whether example is being run by a notebook (default: "False")', metavar='')
+    parser.add_argument('--traj',               default='circle',      type=str,           help='Trajectory to follow: circle or diamond (default: circle)', metavar='', choices=['circle', 'diamond'])
     ARGS = parser.parse_args()
 
     run(**vars(ARGS))
